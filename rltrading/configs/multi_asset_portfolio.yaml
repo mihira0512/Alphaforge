@@ -1,0 +1,51 @@
+experiment:
+  name: "multi_asset_portfolio"
+  seed: 42
+  tags: ["multi-asset", "portfolio", "diversification"]
+
+data:
+  symbols: ["SPY", "QQQ", "TLT", "GLD", "IWM"]
+  start_date: "2020-01-01"
+  end_date: "2023-12-31"
+  train_ratio: 0.7
+  val_ratio: 0.15
+
+env:
+  type: "multi_asset"
+  n_assets: 5
+  initial_capital: 100000
+  max_position_per_asset: 0.3
+  min_cash_buffer: 0.05
+  min_assets_held: 3
+  max_concentration: 0.5
+  correlation_window: 60
+  max_turnover_per_step: 0.3
+
+reward:
+  type: "production"
+  config:
+    return_scale: 1.0
+    use_log_returns: true
+    volatility_penalty: 0.5
+    drawdown_penalty: 1.0
+    turnover_penalty: 0.15
+    concentration_penalty: 0.3
+    reward_normalization: true
+
+agent:
+  algorithm: "PPO"
+  params:
+    learning_rate: 0.0003
+    n_steps: 2048
+    batch_size: 128
+    n_epochs: 10
+    gamma: 0.99
+    gae_lambda: 0.95
+    policy_kwargs:
+      net_arch: [256, 256]
+
+training:
+  total_timesteps: 500000
+  save_freq: 20000
+  eval_freq: 10000
+  n_eval_episodes: 10

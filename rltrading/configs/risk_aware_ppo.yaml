@@ -1,0 +1,50 @@
+experiment:
+  name: "risk_aware_ppo"
+  seed: 42
+  tags: ["risk-aware", "ppo", "production"]
+
+data:
+  symbols: ["SPY"]
+  start_date: "2020-01-01"
+  end_date: "2023-12-31"
+  train_ratio: 0.7
+  val_ratio: 0.15
+
+env:
+  n_assets: 1
+  initial_capital: 100000
+  action_mode: "continuous"
+  commission_pct: 0.001
+  slippage_pct: 0.0005
+  max_position_size: 0.8
+  include_technical_indicators: true
+
+reward:
+  type: "production"
+  config:
+    return_scale: 1.0
+    use_log_returns: true
+    volatility_penalty: 0.5
+    drawdown_penalty: 1.0
+    var_penalty: 0.3
+    turnover_penalty: 0.1
+    concentration_penalty: 0.2
+    leverage_penalty: 0.5
+    reward_clip: 10.0
+    reward_normalization: true
+
+agent:
+  algorithm: "PPO"
+  params:
+    learning_rate: 0.0003
+    n_steps: 2048
+    batch_size: 64
+    n_epochs: 10
+    gamma: 0.99
+    gae_lambda: 0.95
+
+training:
+  total_timesteps: 200000
+  save_freq: 10000
+  eval_freq: 5000
+  n_eval_episodes: 10

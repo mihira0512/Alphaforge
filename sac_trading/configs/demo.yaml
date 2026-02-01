@@ -1,0 +1,71 @@
+# SAC Trading Configuration - Quick Demo
+# For first-time users - trains in ~2-3 minutes
+
+experiment:
+  name: "demo"
+  description: "Quick demo for first-time users"
+  seed: 42
+  output_dir: "./demo_output"
+  tags: ["demo", "quick-start"]
+
+environment:
+  type: "multi_asset"
+  n_assets: 3                      # Fewer assets for speed
+  initial_capital: 100000
+  
+  # Risk constraints
+  max_position_per_asset: 0.3
+  min_cash_fraction: 0.05
+  max_leverage: 1.0
+  
+  # Transaction costs
+  commission: 0.001                # 10 bps
+  slippage: 0.0005                 # 5 bps
+  
+  # Reward penalties
+  volatility_penalty: 0.5
+  turnover_penalty: 0.1
+  concentration_penalty: 0.2
+  drawdown_penalty: 10.0
+  drawdown_threshold: 0.2
+  
+  # State
+  state_features_per_asset: 10
+  normalize_observations: true
+
+data:
+  symbols: ["SPY", "QQQ", "TLT"]   # 3 liquid ETFs
+  start_date: "2022-01-01"         # Shorter period for speed
+  end_date: "2023-12-31"
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+agent:
+  algorithm: "SAC"
+  learning_rate: 0.0003
+  buffer_size: 50000               # Smaller for speed
+  learning_starts: 500             # Quick warmup
+  batch_size: 256
+  train_freq: 1
+  gradient_steps: 1
+  gamma: 0.99
+  tau: 0.005
+  ent_coef: "auto"
+  target_entropy: "auto"
+  policy_kwargs:
+    net_arch: [256, 256]           # Smaller network for speed
+
+training:
+  total_timesteps: 50000           # Fast training (~2-3 min on CPU)
+  eval_freq: 5000
+  n_eval_episodes: 3
+  save_freq: 10000
+  save_best_only: false
+  log_interval: 10
+  tensorboard_log: false           # Disable for demo
+  csv_log: false
+
+# Diagnostics (optional for demo)
+diagnostics:
+  enable: false                    # Disable for speed

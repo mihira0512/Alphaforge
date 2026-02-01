@@ -1,0 +1,119 @@
+# Baseline PPO Experiment Configuration
+
+name: "baseline_ppo"
+description: "Baseline PPO agent with return-based reward on SPY"
+tags:
+  - baseline
+  - ppo
+  - single-asset
+
+# Reproducibility
+seed: 42
+deterministic: true
+
+# Data configuration
+data:
+  source: "yfinance"
+  symbols: ["SPY"]
+  start_date: "2020-01-01"
+  end_date: "2023-12-31"
+  features:
+    - close
+    - volume
+    - returns
+  technical_indicators:
+    - rsi
+    - macd
+    - bollinger_bands
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+
+# Environment configuration
+environment:
+  type: "VectorizedTradingEnv"
+  n_envs: 8
+  initial_capital: 100000
+  action_space: "continuous"  # or "discrete"
+  transaction_costs:
+    commission_rate: 0.001  # 10 bps
+    slippage_rate: 0.0005   # 5 bps
+  position_limits:
+    max_position: 1.0
+    min_position: 0.0  # Long-only
+  normalization:
+    normalize_obs: true
+    normalize_rewards: true
+    clip_obs: 10.0
+    clip_rewards: 10.0
+
+# Reward function
+reward:
+  type: "ProductionReward"
+  config:
+    return_scale: 1.0
+    use_log_returns: true
+    volatility_penalty: 0.0  # Baseline: no risk penalty
+    drawdown_penalty: 0.0
+    var_penalty: 0.0
+    turnover_penalty: 0.0
+    reward_clip: 10.0
+    reward_normalization: true
+
+# Algorithm configuration
+algorithm:
+  type: "PPO"
+  params:
+    learning_rate: 0.0003
+    n_steps: 2048
+    batch_size: 64
+    n_epochs: 10
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    clip_range_vf: null
+    ent_coef: 0.01
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+    policy_kwargs:
+      net_arch: [256, 256]
+      activation_fn: "ReLU"
+      ortho_init: true
+
+# Training configuration
+training:
+  total_timesteps: 500000
+  save_freq: 50000
+  eval_freq: 10000
+  callbacks:
+    - type: "EvalCallback"
+      params:
+        eval_env: "validation"
+        n_eval_episodes: 10
+        deterministic: true
+    - type: "CheckpointCallback"
+      params:
+        save_path: "checkpoints"
+        name_prefix: "ppo_baseline"
+
+# Evaluation configuration
+evaluation:
+  n_episodes: 50
+  deterministic: true
+  metrics:
+    - mean_reward
+    - sharpe_ratio
+    - sortino_ratio
+    - max_drawdown
+    - total_return
+    - win_rate
+    - volatility
+  benchmark: "SPY"  # Buy-and-hold comparison
+
+# Logging configuration
+logging:
+  tensorboard: true
+  mlflow: false
+  wandb: false
+  log_interval: 100
+  save_plots: true

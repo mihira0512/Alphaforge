@@ -1,0 +1,116 @@
+# SAC Comparison Experiment Configuration
+
+name: "sac_comparison"
+description: "SAC algorithm for comparison with PPO baseline"
+tags:
+  - sac
+  - comparison
+  - single-asset
+
+# Reproducibility
+seed: 42
+deterministic: true
+
+# Data configuration (same as baseline)
+data:
+  source: "yfinance"
+  symbols: ["SPY"]
+  start_date: "2020-01-01"
+  end_date: "2023-12-31"
+  features:
+    - close
+    - volume
+    - returns
+  technical_indicators:
+    - rsi
+    - macd
+    - bollinger_bands
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+
+# Environment configuration (same as baseline)
+environment:
+  type: "VectorizedTradingEnv"
+  n_envs: 1  # SAC typically uses 1 env
+  initial_capital: 100000
+  action_space: "continuous"
+  transaction_costs:
+    commission_rate: 0.001
+    slippage_rate: 0.0005
+  position_limits:
+    max_position: 1.0
+    min_position: 0.0
+  normalization:
+    normalize_obs: true
+    normalize_rewards: false  # SAC doesn't need reward normalization
+    clip_obs: 10.0
+
+# Reward function (same as baseline)
+reward:
+  type: "ProductionReward"
+  config:
+    return_scale: 1.0
+    use_log_returns: true
+    volatility_penalty: 0.5
+    drawdown_penalty: 1.0
+    var_penalty: 0.3
+    turnover_penalty: 0.1
+    reward_clip: 10.0
+    reward_normalization: false  # SAC handles this internally
+
+# Algorithm configuration (SAC-specific)
+algorithm:
+  type: "SAC"
+  params:
+    learning_rate: 0.0003
+    buffer_size: 1000000  # Replay buffer
+    learning_starts: 1000
+    batch_size: 256
+    tau: 0.005  # Soft update
+    gamma: 0.99
+    train_freq: 1
+    gradient_steps: 1
+    ent_coef: "auto"  # Automatic entropy tuning
+    target_update_interval: 1
+    policy_kwargs:
+      net_arch: [256, 256]
+      activation_fn: "ReLU"
+
+# Training configuration
+training:
+  total_timesteps: 500000
+  save_freq: 50000
+  eval_freq: 10000
+  callbacks:
+    - type: "EvalCallback"
+      params:
+        eval_env: "validation"
+        n_eval_episodes: 10
+        deterministic: true
+    - type: "CheckpointCallback"
+      params:
+        save_path: "checkpoints"
+        name_prefix: "sac"
+
+# Evaluation configuration
+evaluation:
+  n_episodes: 50
+  deterministic: true
+  metrics:
+    - mean_reward
+    - sharpe_ratio
+    - sortino_ratio
+    - max_drawdown
+    - total_return
+    - win_rate
+    - volatility
+  benchmark: "SPY"
+
+# Logging configuration
+logging:
+  tensorboard: true
+  mlflow: false
+  wandb: false
+  log_interval: 100
+  save_plots: true

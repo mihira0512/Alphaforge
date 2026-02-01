@@ -1,0 +1,58 @@
+# Quick Test Configuration (Fast Iteration)
+
+experiment:
+  name: "quick_test"
+  description: "Quick test run for debugging"
+  seed: 42
+  output_dir: "./runs/quick_test"
+  tags: ["test", "3-asset"]
+
+environment:
+  type: "multi_asset"
+  n_assets: 3                      # Fewer assets for speed
+  initial_capital: 100000
+  max_position_per_asset: 0.4
+  min_cash_fraction: 0.05
+  max_leverage: 1.0
+  commission: 0.001
+  slippage: 0.0005
+  volatility_penalty: 0.5
+  turnover_penalty: 0.1
+  concentration_penalty: 0.2
+  drawdown_penalty: 10.0
+  drawdown_threshold: 0.2
+  state_features_per_asset: 10
+  normalize_observations: true
+
+data:
+  symbols: ["SPY", "QQQ", "TLT"]
+  start_date: "2022-01-01"         # Shorter period
+  end_date: "2023-12-31"
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+agent:
+  algorithm: "SAC"
+  learning_rate: 0.0003
+  buffer_size: 50000               # Smaller buffer
+  learning_starts: 500
+  batch_size: 128                  # Smaller batch
+  train_freq: 1
+  gradient_steps: 1
+  gamma: 0.99
+  tau: 0.005
+  ent_coef: "auto"
+  target_entropy: "auto"
+  policy_kwargs:
+    net_arch: [256, 256]           # Smaller network
+
+training:
+  total_timesteps: 50000           # Much shorter
+  eval_freq: 5000
+  n_eval_episodes: 3
+  save_freq: 10000
+  save_best_only: true
+  log_interval: 5
+  tensorboard_log: true
+  csv_log: true

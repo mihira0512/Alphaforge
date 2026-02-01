@@ -1,0 +1,148 @@
+# Multi-Asset Portfolio Experiment Configuration
+
+name: "multi_asset_portfolio"
+description: "Multi-asset portfolio optimization with diversification reward"
+tags:
+  - multi-asset
+  - portfolio
+  - ppo
+
+# Reproducibility
+seed: 42
+deterministic: true
+
+# Data configuration (MULTI-ASSET)
+data:
+  source: "yfinance"
+  symbols: ["SPY", "TLT", "GLD", "VNQ", "VWO"]  # Multi-asset portfolio
+  start_date: "2020-01-01"
+  end_date: "2023-12-31"
+  features:
+    - close
+    - volume
+    - returns
+  technical_indicators:
+    - rsi
+    - macd
+    - bollinger_bands
+  correlation_window: 60
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+
+# Environment configuration (MULTI-ASSET)
+environment:
+  type: "MultiAssetPortfolioEnv"
+  n_envs: 8
+  n_assets: 5
+  initial_capital: 100000
+  action_space: "portfolio_weights"  # Different action space
+  transaction_costs:
+    commission_rate: 0.001
+    slippage_rate: 0.0005
+  # Portfolio constraints
+  constraints:
+    max_position_per_asset: 0.3  # Max 30% per asset
+    min_position_per_asset: 0.0  # Long-only
+    max_total_exposure: 1.0      # Max 100% invested
+    min_cash_buffer: 0.05        # Keep 5% cash
+    max_concentration: 0.5       # Max 50% in any asset
+    min_assets_held: 3           # Hold at least 3 assets
+    max_turnover_per_step: 0.3   # Max 30% turnover
+  normalization:
+    normalize_obs: true
+    normalize_rewards: true
+    clip_obs: 10.0
+    clip_rewards: 10.0
+
+# Reward function (PORTFOLIO-LEVEL)
+reward:
+  type: "ProductionReward"
+  config:
+    return_scale: 1.0
+    use_log_returns: true
+    # Portfolio risk penalties
+    volatility_penalty: 0.5
+    drawdown_penalty: 1.0
+    var_penalty: 0.3
+    # Portfolio-specific penalties
+    turnover_penalty: 0.1
+    concentration_penalty: 0.2
+    leverage_penalty: 0.5
+    # Diversification bonus (KEY FOR MULTI-ASSET)
+    diversification_bonus: 0.1
+    correlation_penalty: 0.1
+    correlation_threshold: 0.7
+    # Stability
+    reward_clip: 10.0
+    reward_normalization: true
+
+# Algorithm configuration (Higher capacity for multi-asset)
+algorithm:
+  type: "PPO"
+  params:
+    learning_rate: 0.0003
+    n_steps: 2048
+    batch_size: 128  # Larger batch for multi-asset
+    n_epochs: 10
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    ent_coef: 0.02  # Higher entropy for exploration
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+    policy_kwargs:
+      net_arch: [512, 512]  # Larger network for multi-asset
+      activation_fn: "ReLU"
+      ortho_init: true
+
+# Training configuration
+training:
+  total_timesteps: 1000000  # Longer training for multi-asset
+  save_freq: 50000
+  eval_freq: 10000
+  callbacks:
+    - type: "EvalCallback"
+      params:
+        eval_env: "validation"
+        n_eval_episodes: 10
+        deterministic: true
+    - type: "CheckpointCallback"
+      params:
+        save_path: "checkpoints"
+        name_prefix: "ppo_multi_asset"
+    - type: "PortfolioMetricsCallback"
+      params:
+        log_diversification: true
+        log_concentration: true
+        log_turnover: true
+
+# Evaluation configuration
+evaluation:
+  n_episodes: 50
+  deterministic: true
+  metrics:
+    # Standard metrics
+    - mean_reward
+    - sharpe_ratio
+    - sortino_ratio
+    - max_drawdown
+    - total_return
+    - win_rate
+    - volatility
+    # Portfolio-specific metrics
+    - diversification_ratio
+    - concentration_herfindahl
+    - mean_correlation
+    - turnover
+    - num_positions
+  benchmark: "60_40_portfolio"  # 60% SPY, 40% TLT
+
+# Logging configuration
+logging:
+  tensorboard: true
+  mlflow: false
+  wandb: false
+  log_interval: 100
+  save_plots: true
+  portfolio_visualizations: true

@@ -1,0 +1,66 @@
+# Experiment Configuration: Baseline 5-Asset Portfolio
+
+experiment:
+  name: "baseline_5asset_sac"
+  description: "Baseline SAC on 5-asset portfolio with standard parameters"
+  seed: 42
+  output_dir: "./runs/baseline_5asset"
+  tags: ["baseline", "5-asset", "sac"]
+
+environment:
+  type: "multi_asset"
+  n_assets: 5
+  initial_capital: 100000
+  
+  # Risk constraints (hard)
+  max_position_per_asset: 0.3      # 30% max per asset
+  min_cash_fraction: 0.05          # 5% min cash buffer
+  max_leverage: 1.0                # No leverage
+  
+  # Transaction costs
+  commission: 0.001                # 10 bps
+  slippage: 0.0005                 # 5 bps
+  
+  # Reward penalties (soft)
+  volatility_penalty: 0.5
+  turnover_penalty: 0.1
+  concentration_penalty: 0.2
+  drawdown_penalty: 10.0
+  drawdown_threshold: 0.2
+  
+  # State
+  state_features_per_asset: 10
+  normalize_observations: true
+
+data:
+  symbols: ["SPY", "QQQ", "TLT", "GLD", "IWM"]
+  start_date: "2020-01-01"
+  end_date: "2023-12-31"
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+agent:
+  algorithm: "SAC"
+  learning_rate: 0.0003
+  buffer_size: 100000
+  learning_starts: 1000
+  batch_size: 256
+  train_freq: 1
+  gradient_steps: 1
+  gamma: 0.99
+  tau: 0.005
+  ent_coef: "auto"
+  target_entropy: "auto"
+  policy_kwargs:
+    net_arch: [512, 512]
+
+training:
+  total_timesteps: 500000
+  eval_freq: 10000
+  n_eval_episodes: 5
+  save_freq: 20000
+  save_best_only: true
+  log_interval: 10
+  tensorboard_log: true
+  csv_log: true
