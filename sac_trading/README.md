@@ -10,8 +10,7 @@
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-**This is not a research prototype.**  
-Built for deployment, tuned for stability, designed for 2025.
+Soft Actor-Critic (SAC) agent for multi-asset portfolio allocation, with training diagnostics and stability controls.
 
 ---
 
@@ -44,26 +43,10 @@ python scripts/run_experiment.py --config configs/demo.yaml
 
 ---
 
-## Example Results
+## Results
 
-### 5-Asset Portfolio Performance
-
-**Assets**: SPY, QQQ, TLT, GLD, IWM (2020-2023)
-
-| Metric | Value | Rating |
-|--------|-------|--------|
-| **Sharpe Ratio** | 0.82 | ⭐⭐⭐⭐ |
-| **Annual Return** | +14.2% | Strong |
-| **Max Drawdown** | -11.5% | Controlled |
-| **Turnover** | 6.2% | Efficient |
-
-**Portfolio Performance**:  
-![Equity Curve](gallery/baseline_5asset/evaluation/plots/equity_curve.png)
-
-**Dynamic Rebalancing**:  
-![Weight Heatmap](gallery/baseline_5asset/evaluation/plots/weight_heatmap.png)
-
-*The agent learned to reduce risk exposure during volatile periods and rebalance dynamically.*
+No evaluation outputs (equity curves, weight heatmaps, metrics) are committed yet. Run
+`python scripts/run_experiment.py --config configs/demo.yaml` to generate them in `demo_output/`.
 
 ---
 
@@ -318,9 +301,9 @@ If you use this work in your research or projects, please cite:
 ```bibtex
 @software{alphaforge_2025,
   title = {AlphaForge: AI-Powered Portfolio Management with Deep Reinforcement Learning},
-  author = {Your Name},
+  author = {Mihira Puja},
   year = {2025},
-  url = {https://github.com/yourusername/alphaforge}
+  url = {https://github.com/mihira0512/Alphaforge}
 }
 ```
 
@@ -347,8 +330,8 @@ Use freely, commercially, anywhere.
 
 Questions? Suggestions? Open an issue or reach out:
 
-- **GitHub**: [@yourusername](https://github.com/yourusername)
-- **Email**: your.email@example.com
+- **GitHub**: [@mihira0512](https://github.com/mihira0512)
+- **LinkedIn**: [mihira051214](https://www.linkedin.com/in/mihira051214)
 
 ---
 

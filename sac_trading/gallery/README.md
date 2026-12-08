@@ -1,6 +1,8 @@
 # AlphaForge — Experiment Gallery
 
-Curated experiments showcasing AlphaForge's capabilities across different market scenarios and constraints.
+Experiment configurations for different market scenarios and constraints.
+
+> Note: the figures in this gallery are not backed by run outputs committed to this repository. Treat them as expected ranges until a reproducible run is added.
 
 ---
 

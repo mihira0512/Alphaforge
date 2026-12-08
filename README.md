@@ -1,276 +1,69 @@
-# RL Trading System - Complete Production Package
+# AlphaForge: reinforcement-learning portfolio engine with risk analytics
 
-[![Tests](https://img.shields.io/badge/tests-passing-brightgreen)]()
-[![Python](https://img.shields.io/badge/python-3.9+-blue)]()
-[![License](https://img.shields.io/badge/license-MIT-green)]()
+AlphaForge trains reinforcement-learning agents to allocate a portfolio across several assets. It uses:
+- **PPO** and **SAC** from Stable-Baselines3
+- custom **Gymnasium** trading environments
+- **risk-aware reward functions**
+- an evaluation module with **20+ portfolio and risk metrics**
 
-Modern reinforcement learning framework for algorithmic trading with production-ready components.
+![Python](https://img.shields.io/badge/Python-3.8+-3776AB?logo=python&logoColor=white)
+![Stable-Baselines3](https://img.shields.io/badge/RL-Stable--Baselines3-orange)
+![Gymnasium](https://img.shields.io/badge/env-Gymnasium-blue)
 
-## 🎯 Features
+## What's in this repository
 
-### Core Capabilities
-- **Environments**: Single-asset & multi-asset portfolio trading
-- **Rewards**: Production reward functions with risk control
-- **Agents**: PPO (Stable-Baselines3) with custom callbacks
-- **Data**: Yahoo Finance integration + technical indicators
-- **Metrics**: 20+ performance/risk/stability metrics
-- **Evaluation**: Automated HTML reports with visualizations
+| Path | What it is |
+|---|---|
+| [`rltrading/`](rltrading/) | **Main package (PPO).** Single- and multi-asset Gymnasium environments, reward functions, a PPO agent wrapper, a trainer with checkpoint and eval callbacks, and the evaluation suite (metric calculator, reporter, visualiser). YAML configs in `rltrading/configs/`. |
+| [`sac_trading/`](sac_trading/) | **SAC variant** for continuous portfolio weights, with training diagnostics, callbacks, config loader, seeding utilities and evaluation scripts. See its [README](sac_trading/README.md). |
+| `agents/`, `environments/`, `metrics/`, `experiments/`, `config/`, `configs/` | An earlier flat prototype of the same design, kept for reference |
+| `tests/` | pytest tests for the environments and agents (~430 lines) |
+| `FinRL-master/` | A vendored copy of the open-source [FinRL](https://github.com/AI4Finance-Foundation/FinRL) library (AI4Finance Foundation, MIT), kept for reference. **AlphaForge's code does not import it.** |
 
-### Production Features
-- ✅ Type-safe configuration (dataclasses)
-- ✅ Comprehensive test suite (pytest)
-- ✅ CLI tools (train/evaluate)
-- ✅ Multiple reward strategies
-- ✅ Transaction costs & slippage
-- ✅ Risk-aware state representation
-- ✅ Correlation-based diversification
+## How it works
 
-## 🚀 Quick Start
+1. **Data:** daily prices downloaded with `yfinance` for a list of tickers (`rltrading/data/loader.py`).
+2. **Environment** (`rltrading/env/multi_asset_env.py`):
+   - Observation: 6 market features per asset, pairwise correlations, current weights with portfolio statistics, and 4 risk measures.
+   - Action: target portfolio weights.
+   - Each step charges a transaction cost on turnover (0.1%) and caps turnover per step.
+3. **Reward** (`rltrading/env/reward_functions.py`): log return minus penalties for volatility, drawdown, VaR, turnover, concentration and leverage, with clipping and normalisation (`ProductionRewardFunction`). Simpler `SimpleReturnReward` and rolling `SharpeReward` are available for comparison.
+4. **Agents:** PPO (`rltrading/agents/ppo_agent.py`) and SAC (`sac_trading/agent/sac_agent.py`) on Stable-Baselines3.
+5. **Evaluation** (`rltrading/evaluation/calculator.py`): 22 metrics in four groups:
+   - Returns: total and annualised return.
+   - Risk-adjusted: Sharpe, Sortino, Calmar and Omega ratios.
+   - Risk: volatility, max drawdown and drawdown duration, VaR, CVaR, downside deviation, tail ratio, ulcer index.
+   - Trading and learning: win rate, profit factor, stability, recovery factor, and RL training metrics such as reward improvement and sample efficiency.
 
-### Installation
+## Quick start
 
 ```bash
-# Clone repository
-git clone <repo-url>
-cd FinRL-master
-
-# Install package
-pip install -e .
-
-# Or install requirements
+git clone https://github.com/mihira0512/Alphaforge.git
+cd Alphaforge
 pip install -r requirements.txt
+python quick_start_demo.py                       # small end-to-end demo
+python run_experiment.py                         # PPO experiment (rltrading)
+python sac_trading/train_portfolio.py --config sac_trading/config/multi_asset.yaml   # SAC
+pytest tests/
 ```
 
-### Train Agent
+## Results
 
-```bash
-# Basic training
-python scripts/train.py --config rltrading/configs/baseline_ppo.yaml
+No trained models or evaluation outputs are committed yet. To produce equity curves and the metrics report, run the commands above; outputs are written locally.
 
-# Risk-aware training
-python scripts/train.py --config rltrading/configs/risk_aware_ppo.yaml
+Planned next:
+- commit one reproducible baseline run (config + metrics JSON + plots)
+- compare PPO against SAC and an equal-weight benchmark
 
-# Multi-asset portfolio
-python scripts/train.py --config rltrading/configs/multi_asset_portfolio.yaml
-```
+## Tech stack
 
-### Evaluate
+Python · Stable-Baselines3 (PPO, SAC) · PyTorch · Gymnasium · pandas · NumPy · SciPy · yfinance · Matplotlib/Seaborn · PyYAML · pytest
 
-```bash
-python scripts/evaluate.py \
-  --model ./runs/final_model \
-  --data-start 2024-01-01 \
-  --data-end 2024-12-31 \
-  --output-dir ./eval_results
-```
+## Credits
 
-## 📁 Project Structure
+- [FinRL](https://github.com/AI4Finance-Foundation/FinRL) (AI4Finance Foundation, MIT) is vendored in `FinRL-master/` for reference only.
+- RL algorithms come from [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3).
 
-```
-rltrading/
-├── env/                    # Trading environments
-│   ├── trading_env.py      # Single-asset vectorized env
-│   ├── multi_asset_env.py  # Portfolio optimization
-│   ├── reward_functions.py # Production reward functions
-│   └── __init__.py
-├── agents/                 # RL agents
-│   ├── base_agent.py       # Abstract base class
-│   ├── ppo_agent.py        # PPO (Stable-Baselines3)
-│   └── __init__.py
-├── data/                   # Data pipeline
-│   ├── loader.py           # Yahoo Finance + preprocessing
-│   └── __init__.py
-├── training/               # Training utilities
-│   ├── trainer.py          # Training orchestration
-│   └── __init__.py
-├── evaluation/             # Metrics & visualization
-│   ├── metrics.py          # 20+ trading metrics
-│   ├── visualizer.py       # 7 plot types
-│   ├── reporter.py         # HTML report generator
-│   └── __init__.py
-└── configs/                # YAML configurations
-    ├── baseline_ppo.yaml
-    ├── risk_aware_ppo.yaml
-    └── multi_asset_portfolio.yaml
+**Author:** Mihira Puja · [LinkedIn](https://www.linkedin.com/in/mihira051214) · [GitHub](https://github.com/mihira0512)
 
-scripts/
-├── train.py                # Training CLI
-└── evaluate.py             # Evaluation CLI
-
-tests/
-├── test_env.py             # Environment tests
-├── test_agents.py          # Agent tests
-└── __init__.py
-```
-
-## 💻 Usage Examples
-
-### Basic Training
-
-```python
-from rltrading.env import TradingEnv, TradingEnvConfig
-from rltrading.agents import PPOAgent
-from rltrading.data import load_market_data
-
-# Load data
-data = load_market_data(['SPY'], '2020-01-01', '2023-12-31')
-
-# Create environment
-env = TradingEnv(data, TradingEnvConfig(n_assets=1))
-
-# Train agent
-agent = PPOAgent(env, learning_rate=0.0003)
-agent.train(total_timesteps=100000)
-
-# Evaluate
-obs, _ = env.reset()
-for _ in range(100):
-    action, _ = agent.predict(obs, deterministic=True)
-    obs, reward, done, _, info = env.step(action)
-    print(f"Portfolio: ${info['portfolio_value']:,.2f}")
-    if done:
-        break
-```
-
-### Risk-Aware Training
-
-```python
-from rltrading.env import ProductionRewardFunction, RewardConfig
-
-# Create risk-aware reward
-reward_config = RewardConfig(
-    volatility_penalty=0.5,
-    drawdown_penalty=1.0,
-    turnover_penalty=0.1
-)
-reward_fn = ProductionRewardFunction(reward_config)
-
-# Create environment with custom reward
-env = TradingEnv(
-    data,
-    TradingEnvConfig(n_assets=1),
-    reward_function=reward_fn
-)
-```
-
-### Multi-Asset Portfolio
-
-```python
-from rltrading.env.multi_asset_env import MultiAssetEnv, MultiAssetConfig
-
-# Load multiple assets
-data = load_market_data(
-    ['SPY', 'QQQ', 'TLT', 'GLD', 'IWM'],
-    '2020-01-01', '2023-12-31'
-)
-
-# Create portfolio environment
-config = MultiAssetConfig(
-    n_assets=5,
-    max_position_per_asset=0.3,
-    min_assets_held=3
-)
-env = MultiAssetEnv(data, config)
-
-# Train portfolio agent
-agent = PPOAgent(env)
-agent.train(total_timesteps=500000)
-```
-
-## 🧪 Testing
-
-```bash
-# Run all tests
-pytest tests/ -v
-
-# Run with coverage
-pytest tests/ --cov=rltrading --cov-report=html
-
-# Run specific test file
-pytest tests/test_env.py -v
-```
-
-## 📊 Configuration
-
-All experiments are configured via YAML files. Example:
-
-```yaml
-experiment:
-  name: "my_experiment"
-  seed: 42
-
-env:
-  n_assets: 1
-  initial_capital: 100000
-  commission_pct: 0.001
-
-agent:
-  algorithm: "PPO"
-  params:
-    learning_rate: 0.0003
-    n_steps: 2048
-
-training:
-  total_timesteps: 100000
-  save_freq: 10000
-```
-
-## 📈 Metrics & Evaluation
-
-The system automatically calculates:
-
-**Performance Metrics** (6):
-- Total return, annualized return, Sharpe, Sortino, Calmar, Omega
-
-**Risk Metrics** (7):
-- Max drawdown, VaR, CVaR, volatility, drawdown duration, tail ratio
-
-**Stability Metrics** (5):
-- Win rate, profit factor, R², recovery factor, Ulcer index
-
-**Visualizations** (7):
-- Equity curve, drawdown, distribution, rolling metrics, heatmap, learning curve
-
-## 🛠️ Development
-
-```bash
-# Install in development mode
-pip install -e ".[dev]"
-
-# Run linting
-flake8 rltrading/
-black rltrading/
-
-# Type checking
-mypy rltrading/
-```
-
-## 📚 Documentation
-
-See artifact guides in `.gemini/antigravity/brain/` for detailed documentation:
-- `architecture_design.md` - System architecture
-- `reward_design_guide.md` - Reward function engineering  
-- `metrics_guide.md` - Metrics system overview
-- `experiment_runner_guide.md` - Experiment management
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
-
-## 📝 License
-
-MIT License - see LICENSE file for details
-
-## 🙏  Acknowledgments
-
-- Built with [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3)
-- Uses [Gymnasium](https://github.com/Farama-Foundation/Gymnasium) API
-- Data from [yfinance](https://github.com/ranaroussi/yfinance)
-
----
-
-**Status**: Production-ready ✅ | **Version**: 1.0.0  | **Python**: 3.9+
+*Educational project, not investment advice.*
